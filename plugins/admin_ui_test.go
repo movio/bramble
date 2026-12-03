@@ -56,3 +56,33 @@ func TestAdminUI(t *testing.T) {
 		assert.NotContains(t, rr.Body.String(), "Schema merged successfully")
 	})
 }
+
+func TestAdminUISkipsUnfetchedServices(t *testing.T) {
+	plugin := &AdminUIPlugin{}
+	es := &bramble.ExecutableSchema{
+		Services: map[string]*bramble.Service{
+			"svc-a": {
+				Schema: gqlparser.MustLoadSchema(&ast.Source{Input: ``}),
+			},
+			"svc-unfetched": {},
+		},
+	}
+	plugin.Init(es)
+	m := http.NewServeMux()
+	plugin.SetupPrivateMux(m)
+
+	req := httptest.NewRequest(http.MethodPost, "/admin", nil)
+	req.Form = url.Values{
+		"schema": []string{`
+		type Service {
+			name: String!
+			version: String!
+			schema: String!
+		}
+		type Query { service: Service! }`},
+	}
+	rr := httptest.NewRecorder()
+	m.ServeHTTP(rr, req)
+
+	assert.Contains(t, rr.Body.String(), "Schema merged successfully")
+}

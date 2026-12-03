@@ -116,6 +116,10 @@ func (p *AdminUIPlugin) testSchema(schemaStr string) (string, error) {
 
 	schemas := []*ast.Schema{schema}
 	for _, service := range p.executableSchema.Services {
+		// skip services that haven't been fetched
+		if service.Schema == nil {
+			continue
+		}
 		schemas = append(schemas, service.Schema)
 	}
 
